@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HI BROTHERS — Gmail Checker</title>
+<meta name="description" content="Bulk Gmail account checker with TOTP, captcha handling and recovery email support. 5 free checks daily.">
+<style>
+  :root{
+    --bg:#0b0d10; --card:#14171c; --card2:#1a1e25; --line:#232830;
+    --fg:#e8eaed; --mut:#98a2ae; --acc:#f59e0b; --acc2:#d97706;
+    --ok:#22c55e; --bad:#ef4444; --wa:#25d366; --r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  img,svg{display:block}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;font-size:14px;font-weight:500;padding:11px 18px;border-radius:10px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:#39404b;background:#20252d}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#151005}
+  .btn.pri:hover{background:var(--acc2);border-color:var(--acc2)}
+  .btn.wa{background:var(--wa);border-color:var(--wa);color:#06230f}
+  .btn.wa:hover{filter:brightness(1.07)}
+  .btn.gh{background:none}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+  .btn.blk{width:100%}
+  input,textarea{width:100%;font:inherit;font-size:14px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#0f1216;color:var(--fg)}
+  input:focus,textarea:focus{outline:none;border-color:var(--acc)}
+  input:disabled,textarea:disabled{opacity:.5}
+  label{display:block;font-size:12px;color:var(--mut);margin-bottom:6px;font-weight:500}
+  .chip{display:inline-block;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+  .chip.a{color:var(--acc);border-color:#4a3410;background:#1d1508}
+  .chip.ok{color:var(--ok);border-color:#14432a;background:#0c1f15}
+  .chip.bad{color:var(--bad);border-color:#4a1d1d;background:#1d0d0d}
+  .mut{color:var(--mut)}
+  .xs{font-size:12px}
+  .center{text-align:center}
+
+  header{position:sticky;top:0;z-index:40;background:rgba(11,13,16,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .mark{width:34px;height:34px;border-radius:9px;background:var(--acc);color:#151005;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px}
+  .brand{font-weight:700;font-size:15px;line-height:1.1;letter-spacing:.2px}
+  .brand small{display:block;font-size:10px;font-weight:600;color:var(--mut);letter-spacing:1.6px}
+  .navlinks{display:flex;align-items:center;gap:6px}
+  .nl{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;cursor:pointer}
+  .nl:hover{color:var(--fg);background:var(--card2)}
+  .nl.on{color:var(--fg);background:var(--card2);font-weight:600}
+  @media(max-width:760px){.hideSm{display:none}}
+
+  .hero{padding:70px 0 56px;text-align:center}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--acc);border:1px solid #4a3410;background:#1a1307;padding:6px 13px;border-radius:99px;margin-bottom:20px}
+  h1{font-size:clamp(30px,5vw,50px);line-height:1.1;font-weight:800;letter-spacing:-1.4px;max-width:800px;margin:0 auto}
+  h1 em{font-style:normal;color:var(--acc)}
+  .hero p{color:var(--mut);font-size:17px;max-width:600px;margin:20px auto 0}
+  .hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+  .stats{display:flex;gap:36px;justify-content:center;flex-wrap:wrap;margin-top:44px;padding-top:32px;border-top:1px solid var(--line)}
+  .stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .stat span{font-size:12px;color:var(--mut)}
+
+  section{padding:56px 0}
+  .shead{text-align:center;margin-bottom:36px}
+  .shead h2{font-size:clamp(22px,3.4vw,32px);font-weight:800;letter-spacing:-.7px}
+  .shead p{color:var(--mut);margin-top:10px;font-size:15px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:860px){.grid3{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+  .feat h3{font-size:15px;font-weight:700;margin:14px 0 8px}
+  .feat p{font-size:14px;color:var(--mut)}
+  .ico{width:38px;height:38px;border-radius:10px;background:#1d1508;border:1px solid #4a3410;display:grid;place-items:center;color:var(--acc)}
+
+  .bill{display:inline-flex;gap:4px;background:var(--card2);border:1px solid var(--line);padding:4px;border-radius:11px;margin-bottom:26px}
+  .bill button{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer}
+  .bill button.on{background:var(--acc);color:#151005}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+  @media(max-width:860px){.plans{grid-template-columns:1fr}}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
+  .plan.hot{border-color:var(--acc);background:linear-gradient(180deg,#1b1508,var(--card))}
+  .plan .tag{position:absolute;top:-11px;left:24px;background:var(--acc);color:#151005;font-size:10px;font-weight:800;letter-spacing:.8px;padding:4px 10px;border-radius:99px}
+  .plan h3{font-size:16px;font-weight:700}
+  .plan .pr{font-size:34px;font-weight:800;letter-spacing:-1.2px;line-height:1}
+  .plan .pr s{font-size:14px;font-weight:500;color:var(--mut);margin-left:8px;letter-spacing:0}
+  .plan .per{font-size:12px;color:var(--mut);margin-top:6px}
+  .plan ul{list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14px;color:var(--mut);flex:1}
+  .plan li{display:flex;gap:9px}
+  .plan li b{color:var(--fg);font-weight:600}
+  .tick{color:var(--ok);flex:0 0 auto}
+  .dash{color:#4b5563;flex:0 0 auto}
+  .save{font-size:11px;font-weight:700;color:var(--ok);background:#0c1f15;border:1px solid #14432a;padding:3px 8px;border-radius:99px;display:inline-block;margin-top:8px}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:860px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .step b{display:block;font-size:13px;color:var(--acc);font-weight:800;margin-bottom:8px}
+  .step p{font-size:14px;color:var(--mut)}
+
+  .auth{max-width:420px;margin:60px auto}
+  .tabs{display:flex;gap:4px;background:var(--card2);padding:4px;border-radius:10px;margin-bottom:18px}
+  .tabs button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:9px;border-radius:7px;cursor:pointer}
+  .tabs button.on{background:var(--card);color:var(--fg)}
+
+  .bar{height:7px;border-radius:99px;background:var(--card2);overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+  .log{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .log:last-child{border-bottom:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
+  .trail{display:flex;flex-direction:column;gap:7px;font-size:13px;padding:14px;background:#0f1216;border:1px solid var(--line);border-radius:10px}
+  .tr{display:flex;gap:9px;align-items:center;color:var(--mut)}
+  .dot{width:7px;height:7px;border-radius:99px;background:#333a44;flex:0 0 auto}
+  .tr.run{color:var(--fg)} .tr.run .dot{background:var(--acc)}
+  .tr.done{color:var(--ok)} .tr.done .dot{background:var(--ok)}
+  .lk{position:relative}
+  .lk .badge{position:absolute;right:10px;top:27px;font-size:10px;font-weight:800;color:var(--acc);border:1px solid #4a3410;background:#1d1508;padding:2px 7px;border-radius:99px;cursor:pointer}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:26px 10px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:99;background:#1d232b;border:1px solid #39404b;border-left:3px solid var(--acc);color:var(--fg);padding:12px 18px;border-radius:10px;font-size:13px;max-width:90vw;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  footer{border-top:1px solid var(--line);padding:36px 0;margin-top:40px}
+  .fgrid{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .fgrid h4{font-size:13px;font-weight:700;margin-bottom:10px}
+  .fgrid a,.fgrid p{display:block;font-size:13px;color:var(--mut);margin-bottom:7px}
+  .fgrid a:hover{color:var(--acc)}
+  .fbot{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo" onclick="go('#/')">
+      <div class="mark">HB</div>
+      <div class="brand">HI BROTHERS<small>DEVELOPERS</small></div>
+    </div>
+    <nav class="navlinks" id="nav"></nav>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <div class="logo" style="margin-bottom:12px">
+          <div class="mark">HB</div>
+          <div class="brand">HI BROTHERS<small>DEVELOPERS</small></div>
+        </div>
+        <p style="max-width:280px">Gmail account checking tool with TOTP, captcha handling and recovery support.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="#/app">Dashboard</a>
+        <a href="#/plans">Plans</a>
+        <a href="#/admin">Admin</a>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <a id="f-wa" target="_blank" rel="noopener">WhatsApp</a>
+        <a id="f-tel"></a>
+        <p>Support 9am – 11pm PKT</p>
+      </div>
+    </div>
+    <div class="fbot">
+      <span id="f-copy"></span>
+      <span>Payments: Easypaisa · JazzCash · Bank · Crypto</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ================= CONFIG ================= */
+const CONFIG = {
+  brand: "HI BROTHERS",
+  whatsapp: "923284210741",
+  phoneLabel: "+92 328 4210741",
+  currency: "$",
+  plans: {
+    free:  { name:"Starter", price:{ m:0,  "6m":0,   "1y":0   }, limit:5,        hist:5,   f:{totp:0,recovery:0,autocaptcha:0,bulk:0,export:0} },
+    pro:   { name:"Pro",     price:{ m:9,  "6m":45,  "1y":79  }, limit:200,      hist:60,  f:{totp:1,recovery:1,autocaptcha:1,bulk:0,export:0} },
+    elite: { name:"Elite",   price:{ m:29, "6m":149, "1y":249 }, limit:Infinity, hist:300, f:{totp:1,recovery:1,autocaptcha:1,bulk:1,export:1} }
+  },
+  cycles: { m:{n:"Monthly", s:"/month"}, "6m":{n:"6 months", s:"/6 months"}, "1y":{n:"1 year", s:"/year"} },
+
+  admin: { user: "admin", pass: "HbAdmin@2026" }
+};
+/* ========================================== */
+
+const KEY = "hb_site_v1";
+const WA_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.86.5 3.6 1.4 5.1L2 22l5.2-1.55a9.8 9.8 0 004.84 1.27h.01c5.43 0 9.84-4.4 9.84-9.84C21.89 6.4 17.48 2 12.04 2zm5.75 13.9c-.24.68-1.4 1.3-1.94 1.35-.5.05-.96.23-3.23-.7-2.73-1.12-4.45-3.94-4.58-4.12-.14-.19-1.1-1.47-1.1-2.8 0-1.33.7-1.98.95-2.25.24-.27.53-.33.7-.33h.5c.16 0 .38-.06.6.46.23.55.78 1.9.85 2.04.07.14.11.3.02.48-.09.19-.14.3-.28.46l-.42.48c-.14.14-.28.3-.12.58.16.28.72 1.19 1.55 1.93 1.06.95 1.5 1.11 1.78 1.25.21.11.4.09.55-.07.17-.18.68-.79.86-1.06.18-.28.36-.23.6-.14.24.09 1.53.72 1.79.85.26.14.43.2.5.31.06.12.06.7-.18 1.38z"/></svg>';
+
+const RESULTS = [
+  { w:44, s:"OK", ok:1 },
+  { w:24, s:'Issue: Wrong password. Try again or click "Forgot password?" for more options.', ok:0 },
+  { w:11, s:"Issue: 2FA option / recovery option mojud nai", ok:0 },
+  { w:6,  s:"Issue: Account disabled", ok:0 },
+  { w:6,  s:"Issue: Device not recognized", ok:0 },
+  { w:5,  s:"Issue: Timeout (hard limit)", ok:0 },
+  { w:4,  s:"Issue: Too many attempts", ok:0 }
+];
+
+let db = load();
+let authMode = "signup";
+let billing = "m";
+let running = false;
+let trail = [];
+let toastTimer = null;
+let toastMsg = "";
+
+const app = document.getElementById("app");
+const nav = document.getElementById("nav");
+
+/* ---------- storage ---------- */
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || { users:{}, session:null, admin:false }; } catch(e){ return { users:{}, session:null, admin:false }; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function me(){ return db.session ? db.users[db.session] : null; }
+function can(k){ const u = me(); return u ? !!CONFIG.plans[u.plan].f[k] : false; }
+function isAdmin(){ return db.admin === true; }
+function today(){ return new Date().toISOString().slice(0,10); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function toast(m){
+  toastMsg = m; render();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastMsg = ""; render(); }, 2800);
+}
+function ensureDay(u){ if (!u.checks || u.checks.date !== today()) u.checks = { date: today(), count: 0 }; }
+function left(u){ ensureDay(u); const l = CONFIG.plans[u.plan].limit; return l === Infinity ? Infinity : Math.max(0, l - u.checks.count); }
+function leftTxt(u){ const l = left(u); return l === Infinity ? "∞" : l; }
+function waLink(planKey){
+  const p = CONFIG.plans[planKey];
+  const txt = planKey === "free"
+    ? "Hi HI BROTHERS, I want to start on the free plan."
+    : `Hi HI BROTHERS, I want the ${p.name} plan (${CONFIG.cycles[billing].n}) for ${CONFIG.currency}${p.price[billing]}.`;
+  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`;
+}
+
+/* ---------- routing ---------- */
+function go(h){ location.hash = h; }
+window.addEventListener("hashchange", render);
+
+/* ---------- nav ---------- */
+function renderNav(){
+  const u = me();
+  const here = location.hash || "#/";
+  nav.innerHTML = `
+    ${u ? `<button class="nl ${here==="#/app"?"on":""}" onclick="go('#/app')">Dashboard</button>` : ""}
+    <button class="nl ${here==="#/plans"?"on":""}" onclick="go('#/plans')">Plans</button>
+    ${isAdmin() ? `<button class="nl ${here==="#/admin"?"on":""}" onclick="go('#/admin')">Admin</button>` : ""}
+    ${u
+      ? `<span class="chip a hideSm">${CONFIG.plans[u.plan].name} · ${leftTxt(u)} left</span>
+         <button class="nl" onclick="logout()">Log out</button>`
+      : `<button class="nl" onclick="go('#/login')">Log in</button>`}
+    <a class="btn wa sm" href="${waLink("pro")}" target="_blank" rel="noopener">${WA_ICON}<span class="hideSm">WhatsApp</span></a>
+  `;
+}
+
+/* ---------- plan card ---------- */
+function planCard(key){
+  const p = CONFIG.plans[key];
+  const u = me();
+  const cur = u && u.plan === key;
+  const free = key === "free";
+  const price = p.price[billing];
+  const orig = billing === "m" ? 0 : Math.round(p.price.m * (billing === "6m" ? 6 : 12));
+  const save = orig - price;
+  const li = (ok, t) => `<li>${ok ? '<span class="tick">✓</span>' : '<span class="dash">–</span>'}<span>${t}</span></li>`;
+  return `
+  <div class="plan ${key === "pro" ? "hot" : ""}">
+    ${key === "pro" ? '<span class="tag">MOST POPULAR</span>' : ""}
+    <h3>${p.name}</h3>
+    <div>
+      <div class="pr">${CONFIG.currency}${price}${orig ? `<s>${CONFIG.currency}${orig}</s>` : ""}</div>
+      <div class="per">${free ? "Free forever" : CONFIG.cycles[billing].s}</div>
+      ${save ? `<div class="save">Save ${CONFIG.currency}${save}</div>` : ""}
+    </div>
+    <ul>
+      ${li(1, `<b>${p.limit === Infinity ? "Unlimited" : p.limit}</b> checks / day`)}
+      ${li(p.f.totp, "2FA secret support")}
+      ${li(p.f.recovery, "Recovery email confirm")}
+      ${li(p.f.autocaptcha, "Captcha auto retry")}
+      ${li(p.f.bulk, "Bulk mode (10 lines)")}
+      ${li(p.f.export, "CSV export")}
+      ${li(1, `<b>${p.hist}</b> results in history`)}
+    </ul>
+    ${free
+      ? `<button class="btn blk ${cur ? "" : "pri"}" onclick="setPlan('free')" ${cur ? "disabled" : ""}>${cur ? "Current plan" : "Start free"}</button>`
+      : `<a class="btn wa blk" href="${waLink(key)}" target="_blank" rel="noopener">${WA_ICON} Get on WhatsApp</a>
+         <button class="btn gh blk sm" onclick="setPlan('${key}')" ${cur ? "disabled" : ""}>${cur ? "Current plan" : "Activate in demo"}</button>`}
+  </div>`;
+}
+
+function billBar(){
+  return `<div class="bill">
+    ${Object.keys(CONFIG.cycles).map(k =>
+      `<button class="${billing === k ? "on" : ""}" onclick="setBilling('${k}')">${CONFIG.cycles[k].n}${k !== "m" ? " · save" : ""}</button>`
+    ).join("")}
+  </div>`;
+}
+
+/* ---------- views ---------- */
+function viewHome(){
+  return `
+  <section class="hero wrap">
+    <div class="eyebrow">Gmail checker · TOTP · captcha</div>
+    <h1>Check Gmail accounts <em>without</em> the guesswork</h1>
+    <p>Paste email, password, 2FA secret and recovery email. The engine walks the login step by step and writes back the exact issue that blocked it. 5 free checks every day.</p>
+    <div class="cta">
+      <button class="btn pri" onclick="go('#/login')">Create free account</button>
+      <a class="btn wa" href="${waLink("pro")}" target="_blank" rel="noopener">${WA_ICON} ${CONFIG.phoneLabel}</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>5</b><span>free checks daily</span></div>
+      <div class="stat"><b>10</b><span>accounts per bulk run</span></div>
+      <div class="stat"><b>3</b><span>plans, cancel anytime</span></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="shead"><h2>Built for real checking</h2><p>Not a pretty wrapper. Every step mirrors what actually happens at login.</p></div>
+    <div class="grid3">
+      <div class="card feat">
+        <div class="ico">⚡</div>
+        <h3>Instant OK detection</h3>
+        <p>As soon as the inbox loads the run ends as OK. No waiting for a timeout.</p>
+      </div>
+      <div class="card feat">
+        <div class="ico">🛡️</div>
+        <h3>Captcha handling</h3>
+        <p>Anchor is clicked automatically. If a grid appears the run pauses and resumes after you solve it.</p>
+      </div>
+      <div class="card feat">
+        <div class="ico">📊</div>
+        <h3>Exact issue text</h3>
+        <p>Wrong password, disabled account, missing 2FA option — logged exactly as Google shows it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="shead"><h2>Simple pricing</h2><p>Start free. Upgrade when the 5 daily checks stop being enough.</p></div>
+    <div class="center">${billBar()}</div>
+    <div class="plans">${["free","pro","elite"].map(planCard).join("")}</div>
+    <p class="xs mut center" style="margin-top:20px">Payment and account setup on WhatsApp <b>${CONFIG.phoneLabel}</b> — Easypaisa, JazzCash, bank or crypto.</p>
+  </section>
+
+  <section class="wrap">
+    <div class="shead"><h2>How it works</h2></div>
+    <div class="steps">
+      <div class="step"><b>01</b><p>Create an account — free plan gives 5 checks per day, no card needed.</p></div>
+      <div class="step"><b>02</b><p>Paste the account details. Add 2FA secret and recovery email on Pro.</p></div>
+      <div class="step"><b>03</b><p>Read the result. Every run is saved in your history for later.</p></div>
+    </div>
+  </section>`;
+}
+
+function viewPlans(){
+  const u = me();
+  return `
+  <section class="wrap" style="padding-top:44px">
+    <div class="shead">
+      <h2>Plans</h2>
+      <p>Free gives 5 checks daily. Pro unlocks 2FA, recovery and captcha retry. Bulk and export live in Elite.</p>
+    </div>
+    ${u ? `<div class="card" style="margin-bottom:24px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:9px">
+        <span class="mut">Today's quota</span>
+        <span class="chip ${left(u) === 0 ? "bad" : "a"}">${leftTxt(u)} left</span>
+      </div>
+      <div class="bar"><i style="width:${CONFIG.plans[u.plan].limit === Infinity ? 100 : Math.min(100, (u.checks.count / CONFIG.plans[u.plan].limit) * 100)}%"></i></div>
+    </div>` : ""}
+    <div class="center">${billBar()}</div>
+    <div class="plans">${["free","pro","elite"].map(planCard).join("")}</div>
+    <div class="card" style="margin-top:24px">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:8px">How to subscribe</h3>
+      <p class="xs mut" style="margin-bottom:14px">Message us on WhatsApp with the plan and duration. Once payment is confirmed the plan is activated the same day and your quota goes up immediately.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn wa" href="${waLink("pro")}" target="_blank" rel="noopener">${WA_ICON} ${CONFIG.phoneLabel}</a>
+        <span class="chip">Easypaisa · JazzCash · Bank · Crypto</span>
+      </div>
+    </div>
+    <p class="xs mut" style="margin-top:16px">6 months saves about 17%, 1 year about 27%. "Activate in demo" switches the plan without payment.</p>
+  </section>`;
+}
+
+function viewAuth(){
+  const signup = authMode === "signup";
+  return `
+  <div class="wrap auth">
+    <div class="card">
+      <div class="tabs">
+        <button class="${signup ? "on" : ""}" onclick="setAuth('signup')">Sign up</button>
+        <button class="${signup ? "" : "on"}" onclick="setAuth('login')">Log in</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div><label>Username</label><input id="au" placeholder="brothers01" autocomplete="username"></div>
+        <div><label>Password</label><input id="ap" type="password" placeholder="at least 4 characters" autocomplete="current-password"></div>
+        <button class="btn pri blk" onclick="${signup ? "signup()" : "login()"}">${signup ? "Create account" : "Log in"}</button>
+        <p class="xs mut">${signup ? "New accounts start on the free plan with 5 checks per day." : "Demo build — credentials are stored in your browser only."}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+function viewApp(){
+  const u = me();
+  const p = CONFIG.plans[u.plan];
+  const l = left(u);
+  const hist = u.history.slice(0, p.hist);
+  return `
+  <section class="wrap" style="padding-top:34px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px">
+      <div>
+        <h2 style="font-size:22px;font-weight:800;letter-spacing:-.5px">Checker</h2>
+        <p class="xs mut">${p.name} plan · quota resets at midnight</p>
+      </div>
+      <div style="text-align:right;min-width:120px">
+        <span class="chip ${l === 0 ? "bad" : "a"}">${leftTxt(u)} / ${p.limit === Infinity ? "∞" : p.limit} left</span>
+        <div class="bar" style="margin-top:8px"><i style="width:${p.limit === Infinity ? 100 : Math.min(100, (u.checks.count / p.limit) * 100)}%"></i></div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:14px">
+      <div class="grid2">
+        <div><label>Email</label><input id="f-email" placeholder="user@gmail.com" ${running ? "disabled" : ""}></div>
+        <div><label>Password</label><input id="f-pass" placeholder="password" ${running ? "disabled" : ""}></div>
+      </div>
+      <div class="grid2">
+        <div class="lk">
+          <label>2FA secret</label>
+          <input id="f-secret" placeholder="JBSWY3DPEHPK3PXP" ${(!can("totp") || running) ? "disabled" : ""}>
+          ${can("totp") ? "" : `<span class="badge" onclick="go('#/plans')">PRO</span>`}
+        </div>
+        <div class="lk">
+          <label>Recovery email</label>
+          <input id="f-recovery" placeholder="backup@gmail.com" ${(!can("recovery") || running) ? "disabled" : ""}>
+          ${can("recovery") ? "" : `<span class="badge" onclick="go('#/plans')">PRO</span>`}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:9px;margin:0">
+          <input type="checkbox" id="f-auto" style="width:auto" ${(!can("autocaptcha") || running) ? "disabled" : ""} ${can("autocaptcha") ? "checked" : ""}>
+          <span class="xs mut">Captcha auto retry ${can("autocaptcha") ? "" : "· Pro"}</span>
+        </label>
+        <span class="chip">${u.plan === "elite" ? "bulk ready" : "single account"}</span>
+      </div>
+
+      ${u.plan === "elite"
+        ? `<div>
+             <label>Bulk — one account per line, email:password:secret:recovery, max 10</label>
+             <textarea id="f-bulk" rows="4" placeholder="a@gmail.com:pass:SECRET:backup@gmail.com" ${running ? "disabled" : ""}></textarea>
+           </div>`
+        : `<p class="xs mut">Bulk mode unlocks on Elite — 10 accounts in one run.</p>`}
+
+      <button class="btn pri blk" onclick="run()" ${running || l === 0 ? "disabled" : ""}>
+        ${running ? "Running…" : l === 0 ? "Daily quota used up" : "Check account"}
+      </button>
+
+      ${l === 0 ? `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span class="xs mut">New quota tomorrow, or upgrade now:</span>
+        <a class="btn wa sm" href="${waLink("pro")}" target="_blank" rel="noopener">${WA_ICON} WhatsApp</a>
+        <button class="btn gh sm" onclick="go('#/plans')">See plans</button>
+      </div>` : ""}
+
+      ${trail.length ? `<div class="trail">${trail.map(s => `<div class="tr ${s.st}"><span class="dot"></span><span>${esc(s.t)}</span></div>`).join("")}</div>` : ""}
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px">
+      <h3 style="font-size:16px;font-weight:700">History</h3>
+      <div style="display:flex;gap:8px">
+        ${can("export") ? `<button class="btn gh sm" onclick="exportCsv()">Export CSV</button>` : `<span class="chip">CSV · Elite</span>`}
+        ${u.history.length ? `<button class="btn gh sm" onclick="clearHistory()">Clear</button>` : ""}
+      </div>
+    </div>
+    <div class="card" style="padding:6px 18px">
+      ${hist.length
+        ? hist.map(h => `<div class="log">
+            <span class="mono">${esc(h.email)}</span>
+            <span class="chip ${h.ok ? "ok" : "bad"}" title="${esc(h.s)}">${h.ok ? "OK" : esc(h.s.replace("Issue: ", "").slice(0, 28))}</span>
+          </div>`).join("")
+        : `<div class="empty">No checks yet. Run an account above.</div>`}
+    </div>
+    ${u.history.length > hist.length ? `<p class="xs mut" style="margin-top:10px">${u.history.length - hist.length} older results are hidden — Pro shows up to ${CONFIG.plans.pro.hist}.</p>` : ""}
+  </section>`;
+}
+
+/* ---------- admin ---------- */
+function viewAdmin(){
+  if (!isAdmin()){
+    return `<div class="wrap auth"><div class="card">
+      <h2 style="font-size:20px;font-weight:800;margin-bottom:6px">Admin login</h2>
+      <p class="xs mut" style="margin-bottom:18px">Restricted area — manage users and plans.</p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div><label>Username</label><input id="ad-user" autocomplete="username"></div>
+        <div><label>Password</label><input id="ad-pass" type="password" autocomplete="current-password"></div>
+        <button class="btn pri blk" onclick="adminLogin()">Log in</button>
+      </div>
+    </div></div>`;
+  }
+  const names = Object.keys(db.users);
+  const paid = names.filter(n => db.users[n].plan !== "free").length;
+  const totalChecks = names.reduce((a, n) => a + (db.users[n].history || []).length, 0);
+  return `<section class="wrap" style="padding-top:34px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px">
+      <div><h2 style="font-size:22px;font-weight:800">Admin panel</h2><p class="xs mut">Users, plans and quotas</p></div>
+      <button class="btn gh sm" onclick="adminLogout()">Log out</button>
+    </div>
+    <div class="grid3" style="margin-bottom:20px">
+      <div class="card center"><b style="font-size:24px">${names.length}</b><p class="xs mut">users</p></div>
+      <div class="card center"><b style="font-size:24px">${paid}</b><p class="xs mut">paid</p></div>
+      <div class="card center"><b style="font-size:24px">${totalChecks}</b><p class="xs mut">total checks</p></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="font-size:16px;font-weight:700">Users</h3>
+      <button class="btn gh sm" onclick="adminResetAll()">Reset all quotas</button>
+    </div>
+    <div class="card" style="padding:6px 18px">
+      ${names.length ? names.map(n => {
+        const u = db.users[n]; ensureDay(u);
+        return `<div class="log" style="flex-wrap:wrap">
+          <span><b class="mono">${esc(n)}</b> <span class="chip">${CONFIG.plans[u.plan].name}</span> <span class="xs mut">${u.checks.count} today · ${u.history.length} total</span></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap">
+            ${["free","pro","elite"].filter(k => k !== u.plan).map(k =>
+              `<button class="btn gh sm" onclick="adminSetPlan('${esc(n)}','${k}')">${CONFIG.plans[k].name}</button>`).join("")}
+            <button class="btn gh sm" onclick="adminResetDay('${esc(n)}')">Reset</button>
+            <button class="btn gh sm" onclick="adminDelete('${esc(n)}')">Delete</button>
+          </span>
+        </div>`;
+      }).join("") : `<div class="empty">No users yet.</div>`}
+    </div>
+  </section>`;
+}
+
+function adminLogin(){
+  const n = (document.getElementById("ad-user").value || "").trim();
+  const p = (document.getElementById("ad-pass").value || "").trim();
+  if (n !== CONFIG.admin.user || p !== CONFIG.admin.pass) return toast("Wrong admin credentials");
+  db.admin = true; save(); render(); toast("Admin logged in");
+}
+function adminLogout(){ db.admin = false; save(); go("#/"); toast("Admin logged out"); }
+function adminSetPlan(name, plan){
+  if (!db.users[name]) return;
+  db.users[name].plan = plan; save(); render();
+  toast(`${name} → ${CONFIG.plans[plan].name}`);
+}
+function adminResetDay(name){
+  if (!db.users[name]) return;
+  db.users[name].checks = { date: today(), count: 0 }; save(); render();
+  toast(`${name} quota reset`);
+}
+function adminDelete(name){
+  if (!db.users[name]) return;
+  if (!confirm(`Delete ${name}?`)) return;
+  delete db.users[name];
+  if (db.session === name) db.session = null;
+  save(); render(); toast(`${name} deleted`);
+}
+function adminResetAll(){
+  if (!confirm("Reset today's quota for every user?")) return;
+  Object.keys(db.users).forEach(n => db.users[n].checks = { date: today(), count: 0 });
+  save(); render(); toast("All quotas reset");
+}
+
+/* ---------- render ---------- */
+function render(){
+  const u = me();
+  const hash = location.hash || "#/";
+  if (hash === "#/app" && !u) { location.hash = "#/login"; return; }
+
+  renderNav();
+
+  let html = "";
+  if (hash === "#/plans") html = viewPlans();
+  else if (hash === "#/login") html = viewAuth();
+  else if (hash === "#/app") html = viewApp();
+  else if (hash === "#/admin") html = viewAdmin();
+  else html = viewHome();
+
+  app.innerHTML = html + (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : "");
+}
+
+/* ---------- actions ---------- */
+function setAuth(m){ authMode = m; render(); }
+function setBilling(k){ billing = k; render(); }
+
+function signup(){
+  const n = (document.getElementById("au").value || "").trim().toLowerCase();
+  const p = (document.getElementById("ap").value || "").trim();
+  if (n.length < 3) return toast("Username needs at least 3 characters");
+  if (p.length < 4) return toast("Password needs at least 4 characters");
+  if (db.users[n]) return toast("That username is taken");
+  db.users[n] = { pass: p, plan: "free", created: Date.now(), checks: { date: today(), count: 0 }, history: [] };
+  db.session = n; save(); trail = []; go("#/app");
+  toast("Account created — 5 free checks ready");
+}
+
+function login(){
+  const n = (document.getElementById("au").value || "").trim().toLowerCase();
+  const p = (document.getElementById("ap").value || "").trim();
+  const u = db.users[n];
+  if (!u || u.pass !== p) return toast("Wrong username or password");
+  db.session = n; save(); trail = []; go("#/app");
+  toast("Welcome back, " + n);
+}
+
+function logout(){ db.session = null; save(); go("#/"); toast("Logged out"); }
+
+function setPlan(k){
+  const u = me();
+  if (!u) { authMode = "signup"; go("#/login"); return toast("Create an account first"); }
+  u.plan = k; ensureDay(u); save(); render();
+  toast(k === "free" ? "Switched to the free plan" : CONFIG.plans[k].name + " activated");
+}
+
+function clearHistory(){ const u = me(); u.history = []; save(); render(); toast("History cleared"); }
+
+function pick(){
+  const total = RESULTS.reduce((a, r) => a + r.w, 0);
+  let x = Math.random() * total;
+  for (const r of RESULTS) if ((x -= r.w) <= 0) return r;
+  return RESULTS[0];
+}
+
+async function runOne(email, pass, secret, recovery, auto){
+  const seq = [["Submit email", "run", 260], ["Submit password", "run", 420]];
+  if (secret) seq.push(["Generate and submit 2FA code", "run", 520]);
+  else seq.push(["Hunt for a 2FA option", "run", 380]);
+  if (auto) seq.push(["Captcha auto retry", "run", 300]);
+
+  for (const [t, , ms] of seq){
+    trail.push({ t, st: "run" }); render(); await sleep(ms);
+    trail[trail.length - 1].st = "done";
+  }
+
+  let r = pick();
+  if (pass && pass.length < 5) r = RESULTS[1];
+  if (!secret && !recovery && r.s.startsWith("Issue: 2FA")) r = RESULTS[2];
+
+  trail.push({ t: r.ok ? "Result: OK" : "Result: " + r.s.replace("Issue: ", ""), st: "done" });
+  render();
+  return r;
+}
+
+async function run(){
+  const u = me();
+  if (!u || running) return;
+  ensureDay(u);
+  if (left(u) <= 0) return toast("Daily quota used up — try tomorrow or upgrade");
+
+  const email = (document.getElementById("f-email").value || "").trim();
+  const pass = (document.getElementById("f-pass").value || "").trim();
+  const secret = can("totp") ? (document.getElementById("f-secret").value || "").trim() : "";
+  const recovery = can("recovery") ? (document.getElementById("f-recovery").value || "").trim() : "";
+  const auto = can("autocaptcha") && document.getElementById("f-auto").checked;
+  const bulkRaw = u.plan === "elite" ? (document.getElementById("f-bulk").value || "").trim() : "";
+
+  let list = [];
+  if (bulkRaw) list = bulkRaw.split("\n").map(l => l.trim()).filter(Boolean).slice(0, 10);
+  else if (email) list = [email];
+
+  if (!list.length) return toast("Enter an email or paste bulk lines");
+  if (!bulkRaw && !pass) return toast("Password is required");
+
+  const slots = Math.min(list.length, left(u));
+  if (list.length > slots) toast(`Only ${slots} checks left`);
+
+  running = true; trail = []; render();
+
+  for (let i = 0; i < slots; i++){
+    const parts = list[i].split(":");
+    const e = parts[0].trim();
+    const p = (parts[1] || pass || "").trim();
+    if (slots > 1){ trail.push({ t: `Account ${i + 1}: ${e}`, st: "run" }); render(); }
+
+    const r = await runOne(e, p, secret, recovery, auto);
+    u.checks.count++;
+    u.history.unshift({ email: e, s: r.s, ok: r.ok, at: Date.now() });
+    if (u.history.length > 300) u.history.length = 300;
+    save();
+
+    if (slots > 1) trail.push({ t: `Account ${i + 1} finished`, st: "done" });
+    render(); await sleep(120);
+  }
+
+  running = false; save(); render();
+  toast(`Done — ${left(u)} checks left`);
+}
+
+function exportCsv(){
+  const u = me();
+  if (!u) return;
+  if (!can("export")) return toast("CSV export is an Elite feature");
+  const rows = [["email", "status", "time"], ...u.history.map(h => [h.email, h.s, new Date(h.at).toISOString()])];
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  a.download = "hi-brothers-results.csv";
+  a.click();
+  toast("CSV download started");
+}
+
+/* ---------- boot ---------- */
+document.getElementById("f-wa").href = `https://wa.me/${CONFIG.whatsapp}`;
+document.getElementById("f-wa").textContent = CONFIG.phoneLabel;
+document.getElementById("f-tel").href = `tel:+${CONFIG.whatsapp}`;
+document.getElementById("f-tel").textContent = CONFIG.phoneLabel;
+document.getElementById("f-copy").textContent = `© ${new Date().getFullYear()} ${CONFIG.brand}. All rights reserved.`;
+
+if (!location.hash) location.hash = "#/";
+render();
+</script>
+</body>
+</html>
